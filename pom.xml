@@ -1383,6 +1383,15 @@
                   <justification>Final methods added to an inheritable class are intentional and safe in this context.
                   </justification>
                 </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.method.finalMethodAddedToNonFinalClass</code>
+                  <classQualifiedName>io.netty.handler.codec.http.HttpObjectDecoder</classQualifiedName>
+                  <justification>HttpObjectDecoder.clearContentLength() is intentionally final so that subclasses
+                   overriding handleTransferEncodingChunkedWithContentLength(HttpMessage) cannot weaken the RFC 9112
+                   Transfer-Encoding handling.
+                  </justification>
+                </item>
               </differences>
             </revapi.differences>
           </analysisConfiguration>
