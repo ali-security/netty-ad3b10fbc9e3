@@ -85,6 +85,19 @@
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- Sealed build: OcspTest's @BeforeAll assumes OpenSsl.isOcspSupported(); without netty-tcnative on
+         the test classpath (as in netty-handler) the whole class runs 0 tests. -->
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>netty-tcnative-classes</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>${tcnative.artifactId}</artifactId>
+      <classifier>${tcnative.classifier}</classifier>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>

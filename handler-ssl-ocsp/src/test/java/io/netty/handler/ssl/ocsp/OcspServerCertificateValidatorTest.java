@@ -40,6 +40,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OcspServerCertificateValidatorTest extends AbstractOcspTest {
 
+    // Sealed build: netty.io's Let's Encrypt certificate no longer carries an OCSP responder URL
+    // (Let's Encrypt dropped AIA OCSP in 2025), so validate against apple.com, which still does.
     @Test
     void connectUsingHttpAndValidateCertificateUsingOcspTest() throws Exception {
         final AtomicBoolean ocspStatus = new AtomicBoolean();
@@ -59,7 +61,7 @@ class OcspServerCertificateValidatorTest extends AbstractOcspTest {
                         @Override
                         protected void initChannel(SocketChannel ch) {
                             ChannelPipeline pipeline = ch.pipeline();
-                            pipeline.addLast(sslContext.newHandler(ch.alloc(), "netty.io", 443));
+                            pipeline.addLast(sslContext.newHandler(ch.alloc(), "apple.com", 443));
                             pipeline.addLast(new OcspServerCertificateValidator(false, createDefaultTransport()));
                             pipeline.addLast(new SimpleChannelInboundHandler<Object>() {
                                 @Override
@@ -81,7 +83,7 @@ class OcspServerCertificateValidatorTest extends AbstractOcspTest {
                         }
                     });
 
-            ChannelFuture channelFuture = bootstrap.connect("netty.io", 443);
+            ChannelFuture channelFuture = bootstrap.connect("apple.com", 443);
             channelFuture.sync();
 
             // Wait for maximum of 1 minute for Ocsp validation to happen

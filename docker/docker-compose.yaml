@@ -31,11 +31,17 @@ services:
 
   build:
     <<: *common
-    command: '/bin/bash -cl "
-      ./mvnw -B -ntp clean install -Dio.netty.testsuite.badHost=netty.io -Dtcnative.classifier=linux-x86_64-fedora -Drevapi.skip=true -Dcheckstyle.skip=true -Dforbiddenapis.skip=true && 
-      cd testsuite-shading &&
-      ../mvnw -B -ntp integration-test failsafe:verify -Dtcnative.classifier=linux-x86_64-fedora -Drevapi.skip=true -Dcheckstyle.skip=true -Dforbiddenapis.skip=true
-    "'
+    environment:
+      - MAVEN_OPTS
+      - TEST_FILTER
+      - SEAL_PREBUILD_ARGS
+      - SEAL_TEST_MODULES
+      - SEAL_RUN_SHADING
+      # GitHub sets CI=true; FastThreadLocalTest#testInternalThreadLocalMapExpand runs only when it is set.
+      - CI
+    # Upstream's command (clean install + testsuite-shading integration-test), split across the
+    # parallel legs of ci-build.yml by .github/scripts/seal_build_leg.sh with the same flags.
+    command: /bin/bash -cl "bash .github/scripts/seal_build_leg.sh"
 
   deploy:
     <<: *common
@@ -49,7 +55,7 @@ services:
       - ~/.m2:/root/.m2
       - ~/local-staging:/root/local-staging
       - ..:/code
-    command: /bin/bash -cl "./mvnw -B -ntp clean package org.sonatype.plugins:nexus-staging-maven-plugin:deploy -DskipRemoteStaging=true -DaltStagingDirectory=/root/local-staging -DskipTests=true -Drevapi.skip=true -Dcheckstyle.skip=true -Dforbiddenapis.skip=true"
+    command: /bin/bash -cl "./mvnw -B -ntp clean deploy -DaltDeploymentRepository=local-staging::default::file:///root/local-staging -DskipTests=true -Drevapi.skip=true -Dcheckstyle.skip=true -Dforbiddenapis.skip=true"
 
   stage-release:
     <<: *common
