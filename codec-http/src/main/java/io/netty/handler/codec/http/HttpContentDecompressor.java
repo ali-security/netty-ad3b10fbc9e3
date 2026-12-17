@@ -112,12 +112,16 @@ public class HttpContentDecompressor extends HttpContentDecoder {
                     .handlers(ZlibCodecFactory.newZlibDecoder(wrapper, maxAllocation))
                     .build();
         }
+        // Brotli/Snappy/Zstd decoders do not enforce the configured maxAllocation natively, so a
+        // decompression bomb can bypass the limit (CVE-2026-42587). Append a guard that caps the
+        // cumulative decompressed output, mirroring the reject-on-overflow behavior of the zlib path.
         if (Brotli.isAvailable() && BR.contentEqualsIgnoreCase(contentEncoding)) {
             return EmbeddedChannel.builder()
                     .channelId(channel.id())
                     .hasDisconnect(channel.metadata().hasDisconnect())
                     .config(channel.config())
-                    .handlers(new BrotliDecoder())
+                    .handlers(new BrotliDecoder(),
+                              new HttpDecompressionAllocationGuard(maxAllocation))
                     .build();
         }
 
@@ -126,7 +130,8 @@ public class HttpContentDecompressor extends HttpContentDecoder {
                     .channelId(channel.id())
                     .hasDisconnect(channel.metadata().hasDisconnect())
                     .config(channel.config())
-                    .handlers(new SnappyFrameDecoder())
+                    .handlers(new SnappyFrameDecoder(),
+                              new HttpDecompressionAllocationGuard(maxAllocation))
                     .build();
         }
 
@@ -135,7 +140,8 @@ public class HttpContentDecompressor extends HttpContentDecoder {
                     .channelId(channel.id())
                     .hasDisconnect(channel.metadata().hasDisconnect())
                     .config(channel.config())
-                    .handlers(new ZstdDecoder())
+                    .handlers(new ZstdDecoder(),
+                              new HttpDecompressionAllocationGuard(maxAllocation))
                     .build();
         }
 
